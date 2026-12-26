@@ -64,6 +64,17 @@ struct JournalImagePicker: View {
                     .foregroundStyle(AppColors.textDisabled)
             }
 
+            if isProcessing {
+                HStack(spacing: AppSpacing.xs) {
+                    ProgressView()
+                    Text("正在处理照片")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textMuted)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("正在处理照片")
+            }
+
             if let pickerErrorMessage {
                 Text(pickerErrorMessage)
                     .font(AppTypography.caption)

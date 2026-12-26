@@ -99,6 +99,7 @@ struct TracciDateRangePickerSheet: View {
                     .padding(.top, AppSpacing.sm)
                     .id(displayedMonth)
                     .transition(monthTransition)
+                    .simultaneousGesture(monthSwipeGesture)
             }
         }
         .animation(AppMotion.animation(AppMotion.quick, reduceMotion: reduceMotion), value: selectionHint)
@@ -509,6 +510,15 @@ struct TracciDateRangePickerSheet: View {
         formatter.locale = Locale(identifier: "zh_Hans_CN")
         formatter.dateFormat = "M月d日"
         return formatter.string(from: date)
+    }
+
+    private var monthSwipeGesture: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                let dx = value.translation.width
+                guard abs(dx) > abs(value.translation.height), abs(dx) >= 40 else { return }
+                moveMonth(dx < 0 ? 1 : -1)
+            }
     }
 
     private func moveMonth(_ offset: Int) {

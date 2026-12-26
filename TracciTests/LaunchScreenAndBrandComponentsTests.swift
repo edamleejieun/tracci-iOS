@@ -277,6 +277,11 @@ final class LaunchScreenAndBrandComponentsTests: XCTestCase {
         XCTAssertTrue(toast.contains("scenePhase"))
         XCTAssertTrue(toast.contains("case progress"))
 
+        let range = try source("Core/DesignSystem/TracciDateRangePickerSheet.swift")
+        let single = try source("Core/DesignSystem/TracciDatePickerSheet.swift")
+        XCTAssertTrue(range.contains("monthSwipeGesture"))
+        XCTAssertTrue(single.contains("monthSwipeGesture"))
+
         let empty = try source("Core/DesignSystem/AppStateViews.swift")
         XCTAssertTrue(empty.contains("tracciTextsReveal(index:"))
 
