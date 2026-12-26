@@ -427,9 +427,19 @@ struct TracciPlaceSearchSheet: View {
 
     private var resultSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            Text(configuration.resultSectionTitle)
-                .font(AppTypography.label)
-                .foregroundStyle(AppColors.textMuted)
+            HStack(spacing: AppSpacing.xs) {
+                Text(configuration.resultSectionTitle)
+                    .font(AppTypography.label)
+                    .foregroundStyle(AppColors.textMuted)
+                if isSearching {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(AppColors.brandPrimary)
+                    Text("正在搜索")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textPlaceholder)
+                }
+            }
 
             VStack(spacing: AppSpacing.sm) {
                 ForEach(Array(results.enumerated()), id: \.element.id) { index, result in
@@ -437,7 +447,7 @@ struct TracciPlaceSearchSheet: View {
                         AppHaptics.selection()
                         onSelect(result)
                     } label: {
-                        TracciPlaceSearchResultRow(result: result)
+                        TracciPlaceSearchResultRow(result: result, query: trimmedQuery)
                     }
                     .pressableCardStyle(scale: 0.985, opacity: 0.94)
                     .fadeSlideIn(index: index)
@@ -452,7 +462,11 @@ struct TracciPlaceSearchSheet: View {
             Image(systemName: isBeforeSearch ? configuration.emptyIconBeforeSearch : configuration.emptyIconNoResults)
                 .font(AppFont.system(30, weight: .medium))
                 .foregroundStyle(AppColors.textDisabled)
-            Text(isBeforeSearch ? configuration.emptyTitleBeforeSearch : configuration.emptyTitleNoResults)
+            Text(
+                isBeforeSearch
+                    ? configuration.emptyTitleBeforeSearch
+                    : "没有找到“\(trimmedQuery)”"
+            )
                 .font(AppTypography.buttonTitleMedium)
                 .foregroundStyle(AppColors.textMuted)
             Text(isBeforeSearch ? configuration.emptySubtitleBeforeSearch : configuration.emptySubtitleNoResults)
@@ -598,6 +612,7 @@ extension MKMapItem {
 
 struct TracciPlaceSearchResultRow: View {
     let result: TracciPlaceSearchResult
+    var query: String = ""
 
     var body: some View {
         HStack(alignment: .top, spacing: AppSpacing.cozy) {
@@ -609,10 +624,16 @@ struct TracciPlaceSearchResultRow: View {
                 .clipShape(RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous))
 
             VStack(alignment: .leading, spacing: 5) {
-                Text(result.name)
-                    .font(AppTypography.buttonTitle)
-                    .foregroundStyle(AppColors.textPrimary)
-                    .lineLimit(1)
+                Text(
+                    TracciSearchHighlight.attributed(
+                        text: result.name,
+                        query: query,
+                        font: AppTypography.buttonTitle,
+                        base: AppColors.textPrimary,
+                        highlight: AppColors.brandPrimary
+                    )
+                )
+                .lineLimit(1)
 
                 if let subtitle = result.subtitle, !subtitle.isEmpty, subtitle != result.name {
                     Text(subtitle)
