@@ -59,6 +59,7 @@ struct TripDetailView: View {
     @State private var isNodeReorderMode = false
     @State private var reorderBaselineNodeIds: [String] = []
     @State private var isReorderSubmitting = false
+    @State private var reorderViewportFrame: CGRect = .zero
     @State private var showingAbandonReorderConfirm = false
     @State private var pendingNavigationAfterAbandon: PendingReorderNavigation?
     @State private var dayFeedSlideOffset: CGFloat = 0
@@ -266,6 +267,15 @@ struct TripDetailView: View {
                     withAnimation(AppMotion.normal) {
                         scrollToNode()
                     }
+                }
+            }
+            .background {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { reorderViewportFrame = proxy.frame(in: .global) }
+                        .onChange(of: proxy.frame(in: .global)) { _, frame in
+                            reorderViewportFrame = frame
+                        }
                 }
             }
         }
@@ -1864,7 +1874,11 @@ struct TripDetailView: View {
                 Task { await commitNodeReorder() }
             },
             onMoveNode: moveNodeInReorderSession,
-            isReorderSubmitting: isReorderSubmitting
+            isReorderSubmitting: isReorderSubmitting,
+            reorderViewportFrame: reorderViewportFrame,
+            onReorderAutoScroll: { direction in
+                handleReorderAutoScroll(direction)
+            }
         )
         .frame(maxWidth: .infinity, alignment: .top)
     }
@@ -1987,6 +2001,11 @@ struct TripDetailView: View {
         pendingNavigationAfterAbandon = nil
         showingAbandonReorderConfirm = false
         refreshHeroMapData()
+    }
+
+    private func handleReorderAutoScroll(_ direction: ItineraryNodeReorderLogic.AutoScrollDirection) {
+        // Feed writes `itineraryScrollToNodeId`; browseScrollSurface owns the ScrollViewReader.
+        guard isNodeReorderMode, direction != .none else { return }
     }
 
     private func moveNodeInReorderSession(sourceId: String, targetId: String) {
