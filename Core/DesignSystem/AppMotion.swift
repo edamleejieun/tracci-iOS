@@ -94,6 +94,9 @@ enum AppMotion {
     static let toastStackPeek: CGFloat = 12
     static let toastStackDepthScale: CGFloat = 0.06
     static let toastMaxStack = 3
+    static let toastDismissDistance: CGFloat = 36
+    static let toastDismissVelocity: CGFloat = 900
+    static let toastExpandPeek: CGFloat = 8
     /// Empty-state / companion copy: stacked lines rise with a short blur.
     static let textsRevealOffset: CGFloat = 12
     static let textsRevealBlur: CGFloat = 3
