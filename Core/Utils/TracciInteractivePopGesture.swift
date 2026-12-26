@@ -4,11 +4,13 @@ import UIKit
 extension View {
     func tracciInteractivePopGesture(
         shouldHandlePop: @escaping () -> Bool,
+        onPopBegan: (() -> Bool)? = nil,
         onPopFinished: @escaping () -> Void
     ) -> some View {
         overlay(
             TracciInteractivePopGestureReporter(
                 shouldHandlePop: shouldHandlePop,
+                onPopBegan: onPopBegan,
                 onPopFinished: onPopFinished
             )
             // 这层不参与命中测试：手势识别器挂在导航控制器的视图上，浮层一旦吃下触摸
@@ -20,11 +22,13 @@ extension View {
 
 private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentable {
     let shouldHandlePop: () -> Bool
+    let onPopBegan: (() -> Bool)?
     let onPopFinished: () -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
             shouldHandlePop: shouldHandlePop,
+            onPopBegan: onPopBegan,
             onPopFinished: onPopFinished
         )
     }
@@ -39,6 +43,7 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
 
     func updateUIViewController(_ controller: Controller, context: Context) {
         context.coordinator.shouldHandlePop = shouldHandlePop
+        context.coordinator.onPopBegan = onPopBegan
         context.coordinator.onPopFinished = onPopFinished
 
         DispatchQueue.main.async {
@@ -76,6 +81,7 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
 
     final class Coordinator: NSObject {
         var shouldHandlePop: () -> Bool
+        var onPopBegan: (() -> Bool)?
         var onPopFinished: () -> Void
         private weak var navigationController: UINavigationController?
         private weak var gestureHostView: UIView?
@@ -88,9 +94,11 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
 
         init(
             shouldHandlePop: @escaping () -> Bool,
+            onPopBegan: (() -> Bool)?,
             onPopFinished: @escaping () -> Void
         ) {
             self.shouldHandlePop = shouldHandlePop
+            self.onPopBegan = onPopBegan
             self.onPopFinished = onPopFinished
         }
 
@@ -177,7 +185,9 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
         @objc private func handleInteractivePopGesture(_ recognizer: UIScreenEdgePanGestureRecognizer) {
             switch recognizer.state {
             case .began:
-                isHandlingPop = shouldHandlePop()
+                // Routing queries run on every layout pass. Side effects such as
+                // leaving reorder mode belong only to a real edge-pop begin.
+                isHandlingPop = onPopBegan?() ?? shouldHandlePop()
                 didReportPop = false
             case .ended:
                 finishIfThresholdPassed(recognizer)

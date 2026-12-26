@@ -663,19 +663,34 @@ struct TripDetailView: View {
         .navigationBarBackButtonHidden(true)
         .tracciInteractivePopGesture(
             shouldHandlePop: {
-                if isMapExploreChromeVisible {
+                TripDetailInteractivePopPolicy.shouldTakeOverEdgeGesture(
+                    isMapExploreChromeVisible: isMapExploreChromeVisible,
+                    isNodeReorderMode: isNodeReorderMode,
+                    isRootDetailPage: shouldHandleInteractivePop()
+                )
+            },
+            onPopBegan: {
+                switch TripDetailInteractivePopPolicy.outcomeForPopBegan(
+                    isMapExploreChromeVisible: isMapExploreChromeVisible,
+                    isNodeReorderMode: isNodeReorderMode,
+                    isReorderDirty: isReorderDirty,
+                    isRootDetailPage: shouldHandleInteractivePop()
+                ) {
+                case .dismissMap:
                     dismissMapExplore()
                     return false
-                }
-                if isNodeReorderMode, isReorderDirty {
+                case .confirmAbandonReorder:
                     pendingNavigationAfterAbandon = .back
                     showingAbandonReorderConfirm = true
                     return false
-                }
-                if isNodeReorderMode {
+                case .exitReorderAndPop:
                     exitNodeReorderMode(restoringBaseline: false)
+                    return shouldHandleInteractivePop()
+                case .pop:
+                    return true
+                case .ignore:
+                    return false
                 }
-                return shouldHandleInteractivePop()
             },
             onPopFinished: onInteractivePopFinished
         )
