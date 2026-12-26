@@ -28,7 +28,7 @@ struct TripDetailView: View {
     @State private var inviteViewModel: CollaborationViewModel?
     @State private var showingItineraryExportSheet = false
     @State private var showingInsightSheet = false
-    @State private var actionToast: String?
+    @State private var actionToast: TracciToastMessage?
 
     // Day feed state
     @State private var selectedDayIndex: Int
@@ -1055,32 +1055,14 @@ struct TripDetailView: View {
                 demoSettlement: isDemo ? viewModel.demoSettlement : nil
             )
         }
-        .overlay(alignment: .bottom) {
-            if let actionToast {
-                actionToastView(actionToast)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                    .zIndex(10)
-            }
-        }
+        .tracciToast($actionToast, bottomPadding: max(28, SafeAreaMetrics.bottom + 16))
         .animation(AppMotion.animation(AppMotion.enter, reduceMotion: reduceMotion), value: viewModel.selectedTab)
         .animation(AppMotion.animation(AppMotion.quick, reduceMotion: reduceMotion), value: showingShareMenu)
-        .animation(AppMotion.animation(AppMotion.quick, reduceMotion: reduceMotion), value: actionToast)
     }
 
     private func clearDemoMemoryStory() {
         demoStoryViewModel = nil
         demoStoryTrip = nil
-    }
-
-    private func actionToastView(_ message: String) -> some View {
-        AppGlassSurface(radius: AppRadius.pill, padding: 0) {
-            Text(message)
-                .font(TripDetailTypography.toast)
-                .foregroundStyle(AppColors.textPrimary)
-                .padding(.horizontal, 18)
-                .padding(.vertical, AppSpacing.cozy)
-        }
-            .padding(.bottom, max(28, SafeAreaMetrics.bottom + 16))
     }
 
     private var shareMenuSheet: some View {
@@ -2230,13 +2212,13 @@ struct TripDetailView: View {
             }
         }
 
-        actionToast = message
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            withAnimation {
-                if actionToast == message {
-                    actionToast = nil
-                }
-            }
+        switch feedback {
+        case .success:
+            actionToast = .success(message)
+        case .error:
+            actionToast = .error(message)
+        case .light:
+            actionToast = .info(message)
         }
     }
 }

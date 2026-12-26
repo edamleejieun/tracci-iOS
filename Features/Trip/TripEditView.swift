@@ -424,6 +424,7 @@ struct TripEditView: View {
 
     private func uploadCover(from item: PhotosPickerItem) async {
         viewModel.clearMutationError()
+        coverFeedback = .progress("正在更新封面")
         do {
             let processed = try await ImagePickerProcessing.process(
                 item: item,
