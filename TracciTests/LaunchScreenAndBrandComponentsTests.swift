@@ -273,6 +273,9 @@ final class LaunchScreenAndBrandComponentsTests: XCTestCase {
         let toast = try source("Core/DesignSystem/TracciToast.swift")
         XCTAssertTrue(toast.contains("toastMaxStack"))
         XCTAssertTrue(toast.contains("TracciSuccessCheck"))
+        XCTAssertTrue(toast.contains("TracciToastInteraction.shouldDismiss"))
+        XCTAssertTrue(toast.contains("scenePhase"))
+        XCTAssertTrue(toast.contains("case progress"))
 
         let empty = try source("Core/DesignSystem/AppStateViews.swift")
         XCTAssertTrue(empty.contains("tracciTextsReveal(index:"))
