@@ -320,6 +320,8 @@ final class LaunchScreenAndBrandComponentsTests: XCTestCase {
 
         let otp = try source("Core/DesignSystem/TracciOTPCodeField.swift")
         XCTAssertTrue(otp.contains("TracciNumberPopIn"))
+        XCTAssertTrue(otp.contains("otpCaret"))
+        XCTAssertTrue(otp.contains(".textContentType(.oneTimeCode)"))
 
         let photos = try source("Features/Journal/JournalPhotoGrid.swift")
         XCTAssertTrue(photos.contains("tracciHeroZoomSource"))

@@ -13,6 +13,8 @@ struct TracciOTPCodeField: View {
 
     @FocusState private var isFieldFocused: Bool
     @State private var didFireComplete = false
+    @State private var caretVisible = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var digits: [String] {
         let chars = Array(code)
@@ -87,18 +89,48 @@ struct TracciOTPCodeField: View {
                 isFieldFocused = true
             }
         }
+        .onAppear {
+            startCaretBlinkIfNeeded()
+        }
+        .onChange(of: isFieldFocused) { _, focused in
+            if focused {
+                startCaretBlinkIfNeeded()
+            } else {
+                caretVisible = true
+            }
+        }
+    }
+
+    private func startCaretBlinkIfNeeded() {
+        caretVisible = true
+        guard !reduceMotion else { return }
+        withAnimation(AppMotion.pulse) {
+            caretVisible = false
+        }
     }
 
     private var activeIndex: Int {
         min(code.count, length - 1)
     }
 
+    private var otpCaret: some View {
+        RoundedRectangle(cornerRadius: 1, style: .continuous)
+            .fill(AppColors.brandPrimary)
+            .frame(width: 2, height: 22)
+            .opacity(caretVisible || reduceMotion ? 1 : 0)
+            .accessibilityHidden(true)
+    }
+
     private func digitBox(text: String, isActive: Bool, hasError: Bool) -> some View {
-        Group {
+        ZStack {
             if text.isEmpty {
-                Text(" ")
-                    .font(AppTypography.formValueMonospaced)
-                    .foregroundStyle(AppColors.textPrimary)
+                if isActive {
+                    otpCaret
+                } else {
+                    Text(" ")
+                        .font(AppTypography.formValueMonospaced)
+                        .foregroundStyle(AppColors.textPrimary)
+                }
             } else {
                 TracciNumberPopIn(
                     text: text,
@@ -109,6 +141,10 @@ struct TracciOTPCodeField: View {
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: 52)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            isFieldFocused = true
+        }
             .background(
                 hasError
                     ? AppColors.dangerBackground
