@@ -379,8 +379,9 @@ struct AllTripsView: View {
                     .font(AppFont.system(13, weight: isSelected ? .semibold : .medium))
 
                 if count > 0 {
-                    TracciNumberPopIn(
+                    TracciNumericText(
                         text: "\(count)",
+                        value: Double(count),
                         font: AppTypography.microSemibold,
                         color: isSelected ? AppColors.brandPrimary : AppColors.textMuted
                     )

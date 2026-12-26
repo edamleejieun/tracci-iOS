@@ -199,6 +199,7 @@
 		A00100000000000000000CA /* TracciTimePickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00100000000000000000CA /* TracciTimePickerSheet.swift */; };
 		A00100000000000000000CB /* TracciToast.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00100000000000000000CB /* TracciToast.swift */; };
 		A0NAT100000000000000002 /* TracciToastInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0NAT100000000000000002 /* TracciToastInteraction.swift */; };
+		A0NAT100000000000000004 /* TracciNumericText.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0NAT100000000000000004 /* TracciNumericText.swift */; };
 		A00100000000000000000CC /* TracciActionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00100000000000000000CC /* TracciActionSheet.swift */; };
 		A00100000000000000000CD /* TracciFormControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00100000000000000000CD /* TracciFormControls.swift */; };
 		A00100000000000000000CE /* TracciSheetPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00100000000000000000CE /* TracciSheetPresentation.swift */; };
@@ -252,6 +253,7 @@
 		A001TST0000000000000002 /* BrandRenderChecksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B001TST0000000000000003 /* BrandRenderChecksTests.swift */; };
 		A001TST0000000000000007 /* LaunchScreenAndBrandComponentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B001TST0000000000000007 /* LaunchScreenAndBrandComponentsTests.swift */; };
 		A0NAT100000000000000001 /* TracciToastInteractionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0NAT100000000000000001 /* TracciToastInteractionTests.swift */; };
+		A0NAT100000000000000003 /* TracciNumericTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0NAT100000000000000003 /* TracciNumericTextTests.swift */; };
 		A001TST0000000000000004 /* TracciNavigationStackTabBarPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B001TST0000000000000005 /* TracciNavigationStackTabBarPolicyTests.swift */; };
 		A001TST0000000000000005 /* TripHeroMapRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B001TST0000000000000006 /* TripHeroMapRefreshTests.swift */; };
 		A001V2F00000000000000001 /* TracciEditorSheetScaffold.swift in Sources */ = {isa = PBXBuildFile; fileRef = B001V2F00000000000000001 /* TracciEditorSheetScaffold.swift */; };
@@ -550,6 +552,7 @@
 		B00100000000000000000CA /* TracciTimePickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciTimePickerSheet.swift; sourceTree = "<group>"; };
 		B00100000000000000000CB /* TracciToast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciToast.swift; sourceTree = "<group>"; };
 		B0NAT100000000000000002 /* TracciToastInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciToastInteraction.swift; sourceTree = "<group>"; };
+		B0NAT100000000000000004 /* TracciNumericText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciNumericText.swift; sourceTree = "<group>"; };
 		B00100000000000000000CC /* TracciActionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciActionSheet.swift; sourceTree = "<group>"; };
 		B00100000000000000000CD /* TracciFormControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciFormControls.swift; sourceTree = "<group>"; };
 		B00100000000000000000CE /* TracciSheetPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciSheetPresentation.swift; sourceTree = "<group>"; };
@@ -604,6 +607,7 @@
 		B001TST0000000000000003 /* BrandRenderChecksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandRenderChecksTests.swift; sourceTree = "<group>"; };
 		B001TST0000000000000007 /* LaunchScreenAndBrandComponentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchScreenAndBrandComponentsTests.swift; sourceTree = "<group>"; };
 		B0NAT100000000000000001 /* TracciToastInteractionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciToastInteractionTests.swift; sourceTree = "<group>"; };
+		B0NAT100000000000000003 /* TracciNumericTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciNumericTextTests.swift; sourceTree = "<group>"; };
 		B001TST0000000000000005 /* TracciNavigationStackTabBarPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciNavigationStackTabBarPolicyTests.swift; sourceTree = "<group>"; };
 		B001TST0000000000000006 /* TripHeroMapRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripHeroMapRefreshTests.swift; sourceTree = "<group>"; };
 		B001V2F00000000000000001 /* TracciEditorSheetScaffold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciEditorSheetScaffold.swift; sourceTree = "<group>"; };
@@ -830,6 +834,7 @@
 				B00100000000000000000CA /* TracciTimePickerSheet.swift */,
 				B00100000000000000000CB /* TracciToast.swift */,
 				B0NAT100000000000000002 /* TracciToastInteraction.swift */,
+				B0NAT100000000000000004 /* TracciNumericText.swift */,
 				B00100000000000000000E2 /* TracciSwipeActions.swift */,
 				B00100000000000000000CC /* TracciActionSheet.swift */,
 				B00100000000000000000CD /* TracciFormControls.swift */,
@@ -1254,6 +1259,7 @@
 				B001TST0000000000000003 /* BrandRenderChecksTests.swift */,
 				B001TST0000000000000007 /* LaunchScreenAndBrandComponentsTests.swift */,
 				B0NAT100000000000000001 /* TracciToastInteractionTests.swift */,
+				B0NAT100000000000000003 /* TracciNumericTextTests.swift */,
 				B001V2T00000000000000001 /* UIFoundationTests.swift */,
 				B001TST0000000000000005 /* TracciNavigationStackTabBarPolicyTests.swift */,
 				B001TST0000000000000006 /* TripHeroMapRefreshTests.swift */,
@@ -1559,6 +1565,7 @@
 				A00100000000000000000CA /* TracciTimePickerSheet.swift in Sources */,
 				A00100000000000000000CB /* TracciToast.swift in Sources */,
 				A0NAT100000000000000002 /* TracciToastInteraction.swift in Sources */,
+				A0NAT100000000000000004 /* TracciNumericText.swift in Sources */,
 				A00100000000000000000E2 /* TracciSwipeActions.swift in Sources */,
 				A00100000000000000000CC /* TracciActionSheet.swift in Sources */,
 				A00100000000000000000CD /* TracciFormControls.swift in Sources */,
@@ -1760,6 +1767,7 @@
 				A001V2T00000000000000001 /* UIFoundationTests.swift in Sources */,
 				A001TST0000000000000007 /* LaunchScreenAndBrandComponentsTests.swift in Sources */,
 				A0NAT100000000000000001 /* TracciToastInteractionTests.swift in Sources */,
+				A0NAT100000000000000003 /* TracciNumericTextTests.swift in Sources */,
 				A001TST0000000000000004 /* TracciNavigationStackTabBarPolicyTests.swift in Sources */,
 				A001TST0000000000000005 /* TripHeroMapRefreshTests.swift in Sources */,
 				10F2C0086F6675F9F3CE59F9D /* CollaborationModelsTests.swift in Sources */,

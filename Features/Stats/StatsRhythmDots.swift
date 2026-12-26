@@ -131,8 +131,9 @@ struct StatsRhythmDots: View {
 
             Group {
                 if active {
-                    TracciNumberPopIn(
+                    TracciNumericText(
                         text: displayText(for: count),
+                        value: Double(count),
                         font: AppTypography.captionMedium,
                         color: AppColors.textPrimary
                     )
