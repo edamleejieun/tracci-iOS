@@ -73,6 +73,52 @@ final class UIFoundationTests: XCTestCase {
         )
     }
 
+    /// iOS 26 起系统还会装 content swipe；只关 interactivePop 时左缘侧滑仍会直接 pop。
+    func testInteractivePopDisablesSystemPopRecognizersWhenTakingOver() throws {
+        let content = Text("详情")
+            .tracciInteractivePopGesture(
+                shouldHandlePop: { true },
+                onPopFinished: {}
+            )
+
+        let hosting = UIHostingController(rootView: content)
+        let navigationController = UINavigationController(rootViewController: hosting)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = navigationController
+        window.makeKeyAndVisible()
+        navigationController.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+
+        XCTAssertEqual(
+            navigationController.interactivePopGestureRecognizer?.isEnabled,
+            false,
+            "接管边缘返回时必须关掉系统 interactivePop"
+        )
+        if #available(iOS 26.0, *) {
+            XCTAssertEqual(
+                navigationController.interactiveContentPopGestureRecognizer?.isEnabled,
+                false,
+                "iOS 26 还必须关掉 interactiveContentPop，否则地图/脏排序拦截会被系统直接 pop 掉"
+            )
+        }
+
+        let gestureSource = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .appendingPathComponent("Core/Utils/TracciInteractivePopGesture.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(
+            gestureSource.contains("com.apple.UIKit.ZoomInteractiveDismiss"),
+            "首页 zoom 推进详情后，系统还会挂 ZoomInteractiveDismiss*（含 SwipeDown），接管时必须一起关掉"
+        )
+        XCTAssertTrue(
+            gestureSource.contains("shouldRecognizeSimultaneouslyWith"),
+            "地图页的 MKMapView pan 会抢走左缘返回，接管手势需要允许同时识别"
+        )
+    }
+
     /// `view` 及其全部祖先（含自己）。
     private static func ancestorChain(of view: UIView?) -> [UIView] {
         var chain: [UIView] = []

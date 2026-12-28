@@ -258,6 +258,7 @@
 		A0NAT100000000000000005 /* ItineraryNodeReorderLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0NAT100000000000000005 /* ItineraryNodeReorderLogicTests.swift */; };
 		A0NAT100000000000000006 /* TracciSearchHighlightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0NAT100000000000000006 /* TracciSearchHighlightTests.swift */; };
 		A0NAT100000000000000009 /* TripDetailInteractivePopPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0NAT100000000000000009 /* TripDetailInteractivePopPolicy.swift */; };
+		A0NAT10000000000000000A /* ItineraryNodeReorderLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0NAT10000000000000000A /* ItineraryNodeReorderLogic.swift */; };
 		A0NAT100000000000000008 /* TripDetailInteractivePopPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0NAT100000000000000008 /* TripDetailInteractivePopPolicyTests.swift */; };
 		A001TST0000000000000004 /* TracciNavigationStackTabBarPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B001TST0000000000000005 /* TracciNavigationStackTabBarPolicyTests.swift */; };
 		A001TST0000000000000005 /* TripHeroMapRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B001TST0000000000000006 /* TripHeroMapRefreshTests.swift */; };
@@ -617,6 +618,7 @@
 		B0NAT100000000000000005 /* ItineraryNodeReorderLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItineraryNodeReorderLogicTests.swift; sourceTree = "<group>"; };
 		B0NAT100000000000000006 /* TracciSearchHighlightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciSearchHighlightTests.swift; sourceTree = "<group>"; };
 		B0NAT100000000000000009 /* TripDetailInteractivePopPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripDetailInteractivePopPolicy.swift; sourceTree = "<group>"; };
+		B0NAT10000000000000000A /* ItineraryNodeReorderLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItineraryNodeReorderLogic.swift; sourceTree = "<group>"; };
 		B0NAT100000000000000008 /* TripDetailInteractivePopPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripDetailInteractivePopPolicyTests.swift; sourceTree = "<group>"; };
 		B001TST0000000000000005 /* TracciNavigationStackTabBarPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracciNavigationStackTabBarPolicyTests.swift; sourceTree = "<group>"; };
 		B001TST0000000000000006 /* TripHeroMapRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripHeroMapRefreshTests.swift; sourceTree = "<group>"; };
@@ -942,6 +944,7 @@
 				E0E70142-92BE-4F43-A700-B4F4BFEE17B3 /* TripHeroMode.swift */,
 				09D607B0-D1FD-498D-9A09-26BBAA83A9F3 /* TripHeroMapData.swift */,
 				B00100000000000000000216 /* TripUnifiedCreekFeed.swift */,
+				B0NAT10000000000000000A /* ItineraryNodeReorderLogic.swift */,
 				B0010000000000000000003E /* TripDetailViewModel.swift */,
 				A00042F53B21347C423A8647 /* AllTripsViewModel.swift */,
 				A10008EB518AAD8845D79383 /* AllTripsView.swift */,
@@ -1534,6 +1537,7 @@
 				A00100000000000000000214 /* TripDetailFABChrome.swift in Sources */,
 				A00100000000000000000215 /* ExpenseFormMode.swift in Sources */,
 				A00100000000000000000216 /* TripUnifiedCreekFeed.swift in Sources */,
+				A0NAT10000000000000000A /* ItineraryNodeReorderLogic.swift in Sources */,
 				69F55704-639C-4A12-96F8-11BA4C7B7FBA /* TripHeroMode.swift in Sources */,
 				F68CA710-F812-4814-961A-2778E51049A9 /* TripHeroMapData.swift in Sources */,
 				DB2A2B6B-A283-497C-992B-067386C47E31 /* TripHeroMapView.swift in Sources */,

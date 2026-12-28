@@ -47,8 +47,7 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
         context.coordinator.onPopFinished = onPopFinished
 
         DispatchQueue.main.async {
-            guard let navigationController = controller.navigationController else { return }
-            context.coordinator.attach(to: navigationController)
+            controller.resolveNavigationController()
         }
         // 路径深度变化会走到这里（闭包每次渲染都重建）：按方案 A 重排接管权。
         context.coordinator.syncGestureRouting()
@@ -73,24 +72,55 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
             resolveNavigationController()
         }
 
-        private func resolveNavigationController() {
-            guard let navigationController else { return }
+        func resolveNavigationController() {
+            guard let navigationController = resolvedNavigationController() else { return }
             onResolveNavigationController?(navigationController)
+        }
+
+        private func resolvedNavigationController() -> UINavigationController? {
+            if let navigationController { return navigationController }
+            var current: UIViewController? = self
+            while let viewController = current {
+                if let navigationController = viewController as? UINavigationController {
+                    return navigationController
+                }
+                if let navigationController = viewController.navigationController {
+                    return navigationController
+                }
+                current = viewController.parent
+            }
+            return nil
         }
     }
 
-    final class Coordinator: NSObject {
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard gestureRecognizer === edgePanGestureRecognizer,
+                  let view = gestureRecognizer.view
+            else { return true }
+            return gestureRecognizer.location(in: view).x <= 32
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool {
+            // 地图 MKMapView 和列表滚动会抢走 pan；不允许同时识别时，左缘返回在地图页起不来。
+            true
+        }
+
         var shouldHandlePop: () -> Bool
         var onPopBegan: (() -> Bool)?
         var onPopFinished: () -> Void
         private weak var navigationController: UINavigationController?
         private weak var gestureHostView: UIView?
-        private weak var edgePanGestureRecognizer: UIScreenEdgePanGestureRecognizer?
+        private weak var edgePanGestureRecognizer: UIPanGestureRecognizer?
         private var isHandlingPop = false
         private var didReportPop = false
         private var disabledNavigationControllerID: ObjectIdentifier?
 
         private static var disabledNavigationControllerCounts: [ObjectIdentifier: Int] = [:]
+        private static let zoomDismissRecognizerPrefix = "com.apple.UIKit.ZoomInteractiveDismiss"
 
         init(
             shouldHandlePop: @escaping () -> Bool,
@@ -124,13 +154,15 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
         private func installEdgePanGestureIfNeeded(on view: UIView) {
             guard edgePanGestureRecognizer == nil else { return }
 
-            let recognizer = UIScreenEdgePanGestureRecognizer(
+            // iOS 27 上系统 edge/content/zoom 关掉后，UIScreenEdgePan 经常根本收不到触摸；
+            // 改用普通 pan，并在 shouldBegin 里限制左缘 32pt，才能接管返回。
+            let recognizer = UIPanGestureRecognizer(
                 target: self,
                 action: #selector(handleInteractivePopGesture(_:))
             )
-            recognizer.edges = .left
-            // 导航视图上系统自己也会挂边缘手势，命名后才能把自己认领出来。
             recognizer.name = "tracci.interactivePop"
+            recognizer.delegate = self
+            recognizer.cancelsTouchesInView = false
             view.addGestureRecognizer(recognizer)
 
             gestureHostView = view
@@ -146,7 +178,7 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
         }
 
         /// 「仅根页接管」：根页用自己的边缘手势（禁原生，防两套手势打架）；
-        /// 非根页停掉自己的手势、归还原生 `interactivePop`——二级页保住系统跟手转场。
+        /// 非根页停掉自己的手势、归还原生 pop——二级页保住系统跟手转场。
         /// 历史上这里无条件禁用整个 NavigationStack 的原生手势且不分层级，
         /// 曾让「我的」二级页失去系统侧滑返回。
         func syncGestureRouting() {
@@ -161,11 +193,12 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
 
         private func disableNativeInteractivePopIfNeeded(_ navigationController: UINavigationController) {
             let id = ObjectIdentifier(navigationController)
-            guard disabledNavigationControllerID != id else { return }
-
-            Self.disabledNavigationControllerCounts[id, default: 0] += 1
-            disabledNavigationControllerID = id
-            navigationController.interactivePopGestureRecognizer?.isEnabled = false
+            if disabledNavigationControllerID != id {
+                Self.disabledNavigationControllerCounts[id, default: 0] += 1
+                disabledNavigationControllerID = id
+            }
+            // SwiftUI 可能在后续 layout 里重新打开系统手势，所以每次接管都再关一次。
+            setNativePopGesturesEnabled(false, on: navigationController)
         }
 
         private func restoreNativeInteractivePopIfNeeded() {
@@ -174,7 +207,9 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
 
             if remainingCount == 0 {
                 Self.disabledNavigationControllerCounts[id] = nil
-                navigationController?.interactivePopGestureRecognizer?.isEnabled = true
+                if let navigationController {
+                    setNativePopGesturesEnabled(true, on: navigationController)
+                }
             } else {
                 Self.disabledNavigationControllerCounts[id] = remainingCount
             }
@@ -182,7 +217,44 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
             disabledNavigationControllerID = nil
         }
 
-        @objc private func handleInteractivePopGesture(_ recognizer: UIScreenEdgePanGestureRecognizer) {
+        /// 系统返回不止 `interactivePop`：iOS 26 还有 content swipe。
+        /// 首页卡片 zoom 推进详情后，还会挂上 `ZoomInteractiveDismiss*`。
+        /// 其中 `SwipeDown` 在 iOS 27 上也会吃左缘横滑；只关 edge/content/LeadingEdgePan
+        /// 时，地图和脏排序拦截仍会被直接 pop 掉。
+        private func setNativePopGesturesEnabled(
+            _ enabled: Bool,
+            on navigationController: UINavigationController
+        ) {
+            navigationController.interactivePopGestureRecognizer?.isEnabled = enabled
+            if #available(iOS 26.0, *) {
+                navigationController.interactiveContentPopGestureRecognizer?.isEnabled = enabled
+            }
+            setNamedPopRecognizersEnabled(enabled, in: navigationController.view)
+            var ancestor: UIView? = navigationController.view.superview
+            while let view = ancestor {
+                setNamedPopRecognizersEnabled(enabled, in: view)
+                ancestor = view.superview
+            }
+            if let window = navigationController.view.window {
+                setNamedPopRecognizersEnabled(enabled, in: window)
+            }
+        }
+
+        private func setNamedPopRecognizersEnabled(_ enabled: Bool, in view: UIView) {
+            for recognizer in view.gestureRecognizers ?? [] {
+                let name = recognizer.name
+                if name == "UINavigationController.edgeSwipe"
+                    || name == "UINavigationController.contentSwipe"
+                    || (name ?? "").hasPrefix(Self.zoomDismissRecognizerPrefix) {
+                    recognizer.isEnabled = enabled
+                }
+            }
+            for subview in view.subviews {
+                setNamedPopRecognizersEnabled(enabled, in: subview)
+            }
+        }
+
+        @objc private func handleInteractivePopGesture(_ recognizer: UIPanGestureRecognizer) {
             switch recognizer.state {
             case .began:
                 // Routing queries run on every layout pass. Side effects such as
@@ -199,7 +271,7 @@ private struct TracciInteractivePopGestureReporter: UIViewControllerRepresentabl
             }
         }
 
-        private func finishIfThresholdPassed(_ recognizer: UIScreenEdgePanGestureRecognizer) {
+        private func finishIfThresholdPassed(_ recognizer: UIPanGestureRecognizer) {
             guard isHandlingPop else { return }
 
             let translation = recognizer.translation(in: recognizer.view)

@@ -257,7 +257,12 @@ struct TripDetailView: View {
                 guard let nodeId else { return }
                 let scrollToNode = {
                     scrollProxy.scrollTo(
-                        TripUnifiedCreekFeed.nodeScrollAnchorID(for: nodeId),
+                        nodeId,
+                        anchor: .center
+                    )
+                    // 日志/开支混排 ForEach 的身份是 itinerary-<id>；行程 Tab 仍用裸 node.id。
+                    scrollProxy.scrollTo(
+                        "itinerary-\(nodeId)",
                         anchor: .center
                     )
                 }

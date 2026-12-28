@@ -93,4 +93,26 @@ final class TripDetailInteractivePopPolicyTests: XCTestCase {
             "真正的侧滑开始时才处理排序和地图拦截"
         )
     }
+
+    func testTripDetailScrollsToForEachNodeIdentity() throws {
+        let source = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .appendingPathComponent("Features/Trip/TripDetailView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(
+            source.contains("scrollProxy.scrollTo(\n                        nodeId,"),
+            "详情 ScrollViewReader 必须滚到 ForEach 的 node.id；trip-itinerary-node- 前缀 id 在当前层级里找不到"
+        )
+        XCTAssertTrue(
+            source.contains("scrollProxy.scrollTo(\n                        \"itinerary-\\(nodeId)\","),
+            "日志/开支混排时 ForEach 身份是 itinerary-<id>"
+        )
+        XCTAssertFalse(
+            source.contains("TripUnifiedCreekFeed.nodeScrollAnchorID(for: nodeId)"),
+            "不要再用 ScrollViewReader 找不到的前缀锚点"
+        )
+    }
 }
