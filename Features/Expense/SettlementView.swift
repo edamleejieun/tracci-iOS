@@ -195,8 +195,9 @@ struct SettlementView: View {
                     .font(AppTypography.editorialMeta)
                     .tracking(0.6)
                     .foregroundStyle(AppColors.textPlaceholder)
-                TracciNumberPopIn(
+                TracciNumericText(
                     text: settlement.displayTotal,
+                    value: NSDecimalNumber(decimal: settlement.totalGroupAmountDecimal).doubleValue,
                     font: AppTypography.editorialNumber,
                     color: AppColors.textPrimary
                 )

@@ -28,7 +28,7 @@ struct TripDetailView: View {
     @State private var inviteViewModel: CollaborationViewModel?
     @State private var showingItineraryExportSheet = false
     @State private var showingInsightSheet = false
-    @State private var actionToast: String?
+    @State private var actionToast: TracciToastMessage?
 
     // Day feed state
     @State private var selectedDayIndex: Int
@@ -59,6 +59,7 @@ struct TripDetailView: View {
     @State private var isNodeReorderMode = false
     @State private var reorderBaselineNodeIds: [String] = []
     @State private var isReorderSubmitting = false
+    @State private var reorderViewportFrame: CGRect = .zero
     @State private var showingAbandonReorderConfirm = false
     @State private var pendingNavigationAfterAbandon: PendingReorderNavigation?
     @State private var dayFeedSlideOffset: CGFloat = 0
@@ -256,7 +257,12 @@ struct TripDetailView: View {
                 guard let nodeId else { return }
                 let scrollToNode = {
                     scrollProxy.scrollTo(
-                        TripUnifiedCreekFeed.nodeScrollAnchorID(for: nodeId),
+                        nodeId,
+                        anchor: .center
+                    )
+                    // 日志/开支混排 ForEach 的身份是 itinerary-<id>；行程 Tab 仍用裸 node.id。
+                    scrollProxy.scrollTo(
+                        "itinerary-\(nodeId)",
                         anchor: .center
                     )
                 }
@@ -266,6 +272,15 @@ struct TripDetailView: View {
                     withAnimation(AppMotion.normal) {
                         scrollToNode()
                     }
+                }
+            }
+            .background {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { reorderViewportFrame = proxy.frame(in: .global) }
+                        .onChange(of: proxy.frame(in: .global)) { _, frame in
+                            reorderViewportFrame = frame
+                        }
                 }
             }
         }
@@ -653,19 +668,34 @@ struct TripDetailView: View {
         .navigationBarBackButtonHidden(true)
         .tracciInteractivePopGesture(
             shouldHandlePop: {
-                if isMapExploreChromeVisible {
+                TripDetailInteractivePopPolicy.shouldTakeOverEdgeGesture(
+                    isMapExploreChromeVisible: isMapExploreChromeVisible,
+                    isNodeReorderMode: isNodeReorderMode,
+                    isRootDetailPage: shouldHandleInteractivePop()
+                )
+            },
+            onPopBegan: {
+                switch TripDetailInteractivePopPolicy.outcomeForPopBegan(
+                    isMapExploreChromeVisible: isMapExploreChromeVisible,
+                    isNodeReorderMode: isNodeReorderMode,
+                    isReorderDirty: isReorderDirty,
+                    isRootDetailPage: shouldHandleInteractivePop()
+                ) {
+                case .dismissMap:
                     dismissMapExplore()
                     return false
-                }
-                if isNodeReorderMode, isReorderDirty {
+                case .confirmAbandonReorder:
                     pendingNavigationAfterAbandon = .back
                     showingAbandonReorderConfirm = true
                     return false
-                }
-                if isNodeReorderMode {
+                case .exitReorderAndPop:
                     exitNodeReorderMode(restoringBaseline: false)
+                    return shouldHandleInteractivePop()
+                case .pop:
+                    return true
+                case .ignore:
+                    return false
                 }
-                return shouldHandleInteractivePop()
             },
             onPopFinished: onInteractivePopFinished
         )
@@ -1055,32 +1085,14 @@ struct TripDetailView: View {
                 demoSettlement: isDemo ? viewModel.demoSettlement : nil
             )
         }
-        .overlay(alignment: .bottom) {
-            if let actionToast {
-                actionToastView(actionToast)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                    .zIndex(10)
-            }
-        }
+        .tracciToast($actionToast, bottomPadding: max(28, SafeAreaMetrics.bottom + 16))
         .animation(AppMotion.animation(AppMotion.enter, reduceMotion: reduceMotion), value: viewModel.selectedTab)
         .animation(AppMotion.animation(AppMotion.quick, reduceMotion: reduceMotion), value: showingShareMenu)
-        .animation(AppMotion.animation(AppMotion.quick, reduceMotion: reduceMotion), value: actionToast)
     }
 
     private func clearDemoMemoryStory() {
         demoStoryViewModel = nil
         demoStoryTrip = nil
-    }
-
-    private func actionToastView(_ message: String) -> some View {
-        AppGlassSurface(radius: AppRadius.pill, padding: 0) {
-            Text(message)
-                .font(TripDetailTypography.toast)
-                .foregroundStyle(AppColors.textPrimary)
-                .padding(.horizontal, 18)
-                .padding(.vertical, AppSpacing.cozy)
-        }
-            .padding(.bottom, max(28, SafeAreaMetrics.bottom + 16))
     }
 
     private var shareMenuSheet: some View {
@@ -1882,7 +1894,11 @@ struct TripDetailView: View {
                 Task { await commitNodeReorder() }
             },
             onMoveNode: moveNodeInReorderSession,
-            isReorderSubmitting: isReorderSubmitting
+            isReorderSubmitting: isReorderSubmitting,
+            reorderViewportFrame: reorderViewportFrame,
+            onReorderAutoScroll: { direction in
+                handleReorderAutoScroll(direction)
+            }
         )
         .frame(maxWidth: .infinity, alignment: .top)
     }
@@ -2005,6 +2021,11 @@ struct TripDetailView: View {
         pendingNavigationAfterAbandon = nil
         showingAbandonReorderConfirm = false
         refreshHeroMapData()
+    }
+
+    private func handleReorderAutoScroll(_ direction: ItineraryNodeReorderLogic.AutoScrollDirection) {
+        // Feed writes `itineraryScrollToNodeId`; browseScrollSurface owns the ScrollViewReader.
+        guard isNodeReorderMode, direction != .none else { return }
     }
 
     private func moveNodeInReorderSession(sourceId: String, targetId: String) {
@@ -2230,13 +2251,13 @@ struct TripDetailView: View {
             }
         }
 
-        actionToast = message
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            withAnimation {
-                if actionToast == message {
-                    actionToast = nil
-                }
-            }
+        switch feedback {
+        case .success:
+            actionToast = .success(message)
+        case .error:
+            actionToast = .error(message)
+        case .light:
+            actionToast = .info(message)
         }
     }
 }

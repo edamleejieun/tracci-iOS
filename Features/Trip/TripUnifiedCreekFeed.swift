@@ -160,6 +160,8 @@ struct TripUnifiedCreekFeed: View {
     var onCommitNodeReorder: (() -> Void)?
     var onMoveNode: ((String, String) -> Void)?
     var isReorderSubmitting: Bool = false
+    var reorderViewportFrame: CGRect = .zero
+    var onReorderAutoScroll: ((ItineraryNodeReorderLogic.AutoScrollDirection) -> Void)?
 
     @State private var isMapExpanded = false
     @State private var itinerarySpineReveal: CGFloat = 1
@@ -169,6 +171,9 @@ struct TripUnifiedCreekFeed: View {
     @State private var draggedNodeCenterY: CGFloat?
     @State private var dragTouchOffsetY: CGFloat?
     @State private var nodeReorderFrames: [String: CGRect] = [:]
+    @State private var reorderSpaceGlobalMinY: CGFloat = 0
+    @State private var lastAutoScrollDirection: ItineraryNodeReorderLogic.AutoScrollDirection = .none
+    @State private var lastAutoScrollAt: Date = .distantPast
     /// 上一次渲染时所选 Day 的行 id 集合与所属 Day —— 用于识别「同一天内单行插入」，
     /// 给新增日志/开支行补上里程碑入场（计划 005 去掉逐行交错后的兜底）。
     @State private var unifiedRowIDBaseline: [String] = []
@@ -855,6 +860,17 @@ struct TripUnifiedCreekFeed: View {
                     }
                 }
                 .coordinateSpace(name: Self.nodeReorderCoordinateSpace)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onAppear {
+                                reorderSpaceGlobalMinY = proxy.frame(in: .global).minY
+                            }
+                            .onChange(of: proxy.frame(in: .global).minY) { _, minY in
+                                reorderSpaceGlobalMinY = minY
+                            }
+                    }
+                }
                 .onPreferenceChange(ItineraryNodeReorderFramePreferenceKey.self) { frames in
                     nodeReorderFrames = frames
                 }
@@ -1052,8 +1068,10 @@ struct TripUnifiedCreekFeed: View {
             let centerY = value.location.y - (dragTouchOffsetY ?? 0)
             draggedNodeCenterY = centerY
             updateNodeReorderTarget(sourceId: nodeId, draggedCenterY: centerY)
+            maybeAutoScrollDuringReorder(fingerYInSpace: value.location.y)
         }
         .onEnded { _ in
+            lastAutoScrollDirection = .none
             if reduceMotion {
                 clearNodeDragState()
             } else {
@@ -1066,11 +1084,11 @@ struct TripUnifiedCreekFeed: View {
 
     private func updateNodeReorderTarget(sourceId: String, draggedCenterY: CGFloat) {
         let orderedNodeIds = selectedItineraryDay?.nodes.map(\.id) ?? []
-        guard let targetId = orderedNodeIds.first(where: { nodeId in
-            nodeReorderFrames[nodeId]?.contains(
-                CGPoint(x: nodeReorderFrames[nodeId]?.midX ?? 0, y: draggedCenterY)
-            ) == true
-        }) else { return }
+        guard let targetId = ItineraryNodeReorderLogic.targetNodeID(
+            draggedCenterY: draggedCenterY,
+            orderedIDs: orderedNodeIds,
+            frames: nodeReorderFrames
+        ) else { return }
 
         guard targetId != lastReorderTargetNodeId else { return }
         lastReorderTargetNodeId = targetId
@@ -1121,6 +1139,56 @@ struct TripUnifiedCreekFeed: View {
         lastReorderTargetNodeId = nil
         draggedNodeCenterY = nil
         dragTouchOffsetY = nil
+        lastAutoScrollDirection = .none
+    }
+
+    private func maybeAutoScrollDuringReorder(fingerYInSpace: CGFloat) {
+        let viewport = reorderViewportFrame
+        guard viewport.height > 0 else { return }
+        let fingerY = reorderSpaceGlobalMinY + fingerYInSpace
+        let direction = ItineraryNodeReorderLogic.autoScrollDirection(
+            fingerY: fingerY,
+            visibleMinY: viewport.minY,
+            visibleMaxY: viewport.maxY,
+            edgeInset: 72
+        )
+        guard direction != .none else {
+            lastAutoScrollDirection = .none
+            return
+        }
+        let now = Date()
+        guard now.timeIntervalSince(lastAutoScrollAt) >= 0.28 else { return }
+        lastAutoScrollAt = now
+        lastAutoScrollDirection = direction
+        if let draggedNodeId {
+            scrollReorderNeighbor(direction: direction, sourceId: draggedNodeId)
+        }
+        onReorderAutoScroll?(direction)
+    }
+
+    private func scrollReorderNeighbor(
+        direction: ItineraryNodeReorderLogic.AutoScrollDirection,
+        sourceId: String
+    ) {
+        let orderedIds = selectedItineraryDay?.nodes.map(\.id) ?? []
+        guard let index = orderedIds.firstIndex(of: sourceId) else { return }
+        let targetIndex: Int
+        switch direction {
+        case .up:
+            targetIndex = max(0, index - 1)
+        case .down:
+            targetIndex = min(orderedIds.count - 1, index + 1)
+        case .none:
+            return
+        }
+        let targetId = orderedIds[targetIndex]
+        guard targetId != sourceId else { return }
+        scrollToNodeId = targetId
+        Task { @MainActor in
+            if scrollToNodeId == targetId {
+                scrollToNodeId = nil
+            }
+        }
     }
 
     @ViewBuilder
@@ -1173,6 +1241,12 @@ struct TripUnifiedCreekFeed: View {
             ZStack {
                 row
                     .offset(y: nodeReorderOffset(for: node.id))
+                    .scaleEffect(draggedNodeId == node.id && !reduceMotion ? 1.02 : 1)
+                    .shadow(
+                        color: .black.opacity(draggedNodeId == node.id ? 0.12 : 0),
+                        radius: 16,
+                        y: 8
+                    )
             }
             .background {
                 GeometryReader { proxy in
@@ -1421,15 +1495,5 @@ struct TripUnifiedCreekFeed: View {
               let startDate = TripDateFormatting.date(from: trip.startDate)
         else { return nil }
         return TracciDateContext.dayIndex(for: spentDate, startDate: startDate)
-    }
-}
-private struct ItineraryNodeReorderFramePreferenceKey: PreferenceKey {
-    static var defaultValue: [String: CGRect] = [:]
-
-    static func reduce(
-        value: inout [String: CGRect],
-        nextValue: () -> [String: CGRect]
-    ) {
-        value.merge(nextValue(), uniquingKeysWith: { _, newValue in newValue })
     }
 }

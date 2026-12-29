@@ -273,6 +273,14 @@ final class LaunchScreenAndBrandComponentsTests: XCTestCase {
         let toast = try source("Core/DesignSystem/TracciToast.swift")
         XCTAssertTrue(toast.contains("toastMaxStack"))
         XCTAssertTrue(toast.contains("TracciSuccessCheck"))
+        XCTAssertTrue(toast.contains("TracciToastInteraction.shouldDismiss"))
+        XCTAssertTrue(toast.contains("scenePhase"))
+        XCTAssertTrue(toast.contains("case progress"))
+
+        let range = try source("Core/DesignSystem/TracciDateRangePickerSheet.swift")
+        let single = try source("Core/DesignSystem/TracciDatePickerSheet.swift")
+        XCTAssertTrue(range.contains("monthSwipeGesture"))
+        XCTAssertTrue(single.contains("monthSwipeGesture"))
 
         let empty = try source("Core/DesignSystem/AppStateViews.swift")
         XCTAssertTrue(empty.contains("tracciTextsReveal(index:"))
@@ -317,6 +325,8 @@ final class LaunchScreenAndBrandComponentsTests: XCTestCase {
 
         let otp = try source("Core/DesignSystem/TracciOTPCodeField.swift")
         XCTAssertTrue(otp.contains("TracciNumberPopIn"))
+        XCTAssertTrue(otp.contains("otpCaret"))
+        XCTAssertTrue(otp.contains(".textContentType(.oneTimeCode)"))
 
         let photos = try source("Features/Journal/JournalPhotoGrid.swift")
         XCTAssertTrue(photos.contains("tracciHeroZoomSource"))

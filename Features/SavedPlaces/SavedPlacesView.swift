@@ -252,26 +252,42 @@ struct SavedPlacesView: View {
     // MARK: - Search
 
     private var searchField: some View {
-        HStack(spacing: AppSpacing.tight) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(AppColors.textPlaceholder)
-            TextField("搜索地点或备注", text: $model.keyword)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-                .onChange(of: model.keyword) { _, _ in model.scheduleSearch() }
-                .onSubmit { Task { await model.refresh() } }
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            HStack(spacing: AppSpacing.tight) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(AppColors.textPlaceholder)
+                TextField("搜索地点或备注", text: $model.keyword)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                    .onChange(of: model.keyword) { _, _ in model.scheduleSearch() }
+                    .onSubmit { Task { await model.refresh() } }
+            }
+            .font(AppTypography.body)
+            .padding(.horizontal, AppSpacing.md)
+            .frame(minHeight: AppControlMetrics.minimumTapTarget)
+            .background(AppColors.cardBackground)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                    .stroke(AppColors.borderSubtle, lineWidth: 0.7)
+            }
+            .padding(.horizontal, AppSpacing.pageX)
+
+            if model.isLoading, !model.items.isEmpty {
+                HStack(spacing: AppSpacing.xs) {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(AppColors.brandPrimary)
+                    Text("正在搜索")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textMuted)
+                }
+                .padding(.horizontal, AppSpacing.pageX)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("正在搜索")
+            }
         }
-        .font(AppTypography.body)
-        .padding(.horizontal, AppSpacing.md)
-        .frame(minHeight: AppControlMetrics.minimumTapTarget)
-        .background(AppColors.cardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
-                .stroke(AppColors.borderSubtle, lineWidth: 0.7)
-        }
-        .padding(.horizontal, AppSpacing.pageX)
     }
 
     // MARK: - Empty State

@@ -179,7 +179,7 @@ struct ItineraryNodePlaceSearchView: View {
                         AppHaptics.selection()
                         onSelectResult(result)
                     } label: {
-                        TracciPlaceSearchResultRow(result: result)
+                        TracciPlaceSearchResultRow(result: result, query: trimmedQuery)
                     }
                     .pressableCardStyle(scale: 0.985, opacity: 0.94)
                 }
