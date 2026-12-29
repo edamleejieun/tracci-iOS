@@ -315,7 +315,7 @@ struct TripCreateDestinationSearchView: View {
                         AppHaptics.selection()
                         onSelect(TripDestination(placeSearchResult: result))
                     } label: {
-                        TracciPlaceSearchResultRow(result: result)
+                        TracciPlaceSearchResultRow(result: result, query: trimmedQuery)
                     }
                     .pressableCardStyle(scale: 0.985, opacity: 0.94)
                     .fadeSlideIn(index: index)

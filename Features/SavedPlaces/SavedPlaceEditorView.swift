@@ -348,7 +348,7 @@ struct SavedPlaceEditorView: View {
                                     model.selectMapResult(result)
                                     AppHaptics.selection()
                                 } label: {
-                                    TracciPlaceSearchResultRow(result: result)
+                                    TracciPlaceSearchResultRow(result: result, query: model.trimmedPlaceSearchQuery)
                                 }
                                 .pressableCardStyle(scale: 0.985, opacity: 0.94)
                             }
