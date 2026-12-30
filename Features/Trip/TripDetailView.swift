@@ -1527,7 +1527,8 @@ struct TripDetailView: View {
                         coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lng),
                         title: node.displayTitle,
                         timeText: node.startTime,
-                        index: sequence
+                        index: sequence,
+                        transportMode: node.type == .transport ? node.details?.transportMode : nil
                     )
                 )
             }
@@ -1547,6 +1548,7 @@ struct TripDetailView: View {
 
             for day in days {
                 var dayCoordinates: [CLLocationCoordinate2D] = []
+                var dayTransportModes: [TransportMode?] = []
                 var sequence = 0
                 for node in day.nodes {
                     guard let lat = node.location?.latitude,
@@ -1555,6 +1557,7 @@ struct TripDetailView: View {
                     let coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lng)
                     sequence += 1
                     dayCoordinates.append(coordinate)
+                    dayTransportModes.append(node.type == .transport ? node.details?.transportMode : nil)
                     annotations.append(
                         TripHeroMapData.HeroMapAnnotation(
                             id: node.id,
@@ -1562,7 +1565,8 @@ struct TripDetailView: View {
                             title: node.displayTitle,
                             timeText: node.startTime,
                             index: sequence,
-                            dayIndex: day.dayIndex
+                            dayIndex: day.dayIndex,
+                            transportMode: node.type == .transport ? node.details?.transportMode : nil
                         )
                     )
                 }
@@ -1570,7 +1574,8 @@ struct TripDetailView: View {
                     segments.append(
                         TripHeroMapData.DayRouteSegment(
                             dayIndex: day.dayIndex,
-                            coordinates: dayCoordinates
+                            coordinates: dayCoordinates,
+                            transportModes: dayTransportModes
                         )
                     )
                 }
@@ -1586,7 +1591,8 @@ struct TripDetailView: View {
                         title: annotation.title,
                         timeText: annotation.timeText,
                         index: annotation.dayIndex,
-                        dayIndex: annotation.dayIndex
+                        dayIndex: annotation.dayIndex,
+                        transportMode: annotation.transportMode
                     )
                 }
             }
@@ -1865,6 +1871,7 @@ struct TripDetailView: View {
                 Task { await deleteJournal(entry) }
             },
             onNavigateToNode: openNavigation,
+            routeProvider: sceneFactory.routeProvider,
             // canEdit：角色可写即可（含已结束时的备注编辑入口）；增删改由 content* 与 noteOnly 再细分
             // Demo 强制只读，不单靠 access 猜测。
             canEdit: !isDemo && TripEditPolicy.canEditContent(viewModel.currentUserAccess),

@@ -9,6 +9,7 @@ struct TripDayMapSection: View {
     let nodes: [ItineraryNodeItem]
     let focusedNodeId: String?
     let autoHighlightNodeId: String?
+    let routeProvider: any TripRouteProviding
     let onSelectNode: (String) -> Void
     /// Opens system Maps for the selected pin — lives on the map chrome, not a hero card.
     let onNavigateToNode: (ItineraryNodeItem) -> Void
@@ -72,6 +73,7 @@ struct TripDayMapSection: View {
                     focusedNodeId: focusedNodeId,
                     autoHighlightNodeId: autoHighlightNodeId,
                     reduceMotion: reduceMotion,
+                    routeProvider: routeProvider,
                     onSelectNode: onSelectNode
                 )
                 .frame(height: mapHeight)
@@ -187,6 +189,7 @@ struct TripDayMapView: UIViewRepresentable {
     let focusedNodeId: String?
     let autoHighlightNodeId: String?
     let reduceMotion: Bool
+    let routeProvider: any TripRouteProviding
     let onSelectNode: (String) -> Void
 
     func makeUIView(context: Context) -> MKMapView {
@@ -206,11 +209,19 @@ struct TripDayMapView: UIViewRepresentable {
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
         let annotations = makeAnnotations()
-        let nodesKey = nodes.map(\.id).joined(separator: "|")
+        // key 含坐标与交通方式：节点改位/改交通方式时也要重画路线。
+        let nodesKey = nodes.map { node in
+            let lat = node.location?.latitude.map { "\($0)" } ?? ""
+            let lng = node.location?.longitude.map { "\($0)" } ?? ""
+            let mode = node.type == .transport ? (node.details?.transportMode?.rawValue ?? "") : ""
+            return "\(node.id):\(lat),\(lng):\(mode)"
+        }.joined(separator: "|")
         let nodesChanged = nodesKey != context.coordinator.lastNodesKey
         let highlightId = focusedNodeId ?? autoHighlightNodeId
 
         if nodesChanged {
+            context.coordinator.routeTask?.cancel()
+            context.coordinator.routeTask = nil
             context.coordinator.lastNodesKey = nodesKey
             context.coordinator.lastFocusedNodeId = nil
             // Suppress the select-bounce on day switch — the feed slide already carries
@@ -224,7 +235,23 @@ struct TripDayMapView: UIViewRepresentable {
 
             let coordinates = annotations.map(\.coordinate)
             if coordinates.count > 1 {
+                // 先直线占位保持即时反馈，再异步换真实道路路线（与 Hero 地图一致）。
                 addRouteOverlays(to: mapView, coordinates: coordinates)
+                let modes = routeTransportModes()
+                let loader = TripHeroRouteLoader(routeProvider: routeProvider)
+                context.coordinator.routeTask = Task { @MainActor in
+                    guard let loaded = await loader.loadRoute(
+                        coordinates: coordinates,
+                        nodeTransportModes: modes,
+                        passedIndex: nil
+                    ), !Task.isCancelled else { return }
+                    // 节点已切换时不补画过期路线。
+                    guard context.coordinator.lastNodesKey == nodesKey else { return }
+                    let routeCoordinates = loaded.passedCoordinates
+                    guard routeCoordinates.count > 1 else { return }
+                    mapView.removeOverlays(mapView.overlays)
+                    addRouteOverlays(to: mapView, coordinates: routeCoordinates)
+                }
             }
         }
 
@@ -251,6 +278,14 @@ struct TripDayMapView: UIViewRepresentable {
                 coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: longitude),
                 subtitle: node.locationName ?? node.title
             )
+        }
+    }
+
+    /// 与 makeAnnotations 相同的过滤口径，保证 modes 与坐标一一对齐。
+    private func routeTransportModes() -> [TransportMode?] {
+        nodes.compactMap { node -> TransportMode?? in
+            guard node.location?.latitude != nil, node.location?.longitude != nil else { return nil }
+            return node.type == .transport ? node.details?.transportMode : nil
         }
     }
 
@@ -320,6 +355,7 @@ struct TripDayMapView: UIViewRepresentable {
         /// Tracks the previously styled highlight so we only bounce a marker when it is
         /// newly selected, not on every redundant style pass.
         var lastStyledHighlightNodeId: String?
+        var routeTask: Task<Void, Never>?
 
         init(onSelectNode: @escaping (String) -> Void) {
             self.onSelectNode = onSelectNode

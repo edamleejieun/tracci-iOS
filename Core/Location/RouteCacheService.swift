@@ -31,7 +31,7 @@ actor RouteCacheService: TripRouteProviding {
         to: CLLocationCoordinate2D,
         transportType: MKDirectionsTransportType = .walking
     ) async throws -> [CLLocationCoordinate2D] {
-        let key = cacheKey(from: from, to: to)
+        let key = cacheKey(from: from, to: to, transportType: transportType)
 
         // 缓存命中
         if let box = cache.object(forKey: key as NSString) {
@@ -81,10 +81,15 @@ actor RouteCacheService: TripRouteProviding {
 
     // MARK: - Private
 
-    private func cacheKey(from: CLLocationCoordinate2D, to: CLLocationCoordinate2D) -> String {
+    private func cacheKey(
+        from: CLLocationCoordinate2D,
+        to: CLLocationCoordinate2D,
+        transportType: MKDirectionsTransportType
+    ) -> String {
         let f = truncate(from)
         let t = truncate(to)
-        return "\(f.latitude),\(f.longitude)→\(t.latitude),\(t.longitude)"
+        // transportType 必须进 key：步行与驾车路线不同，混用会串缓存。
+        return "\(transportType.rawValue):\(f.latitude),\(f.longitude)→\(t.latitude),\(t.longitude)"
     }
 
     /// 截断到小数点后 5 位（约 1m 精度），避免浮点抖动导致缓存 miss。
