@@ -12,6 +12,8 @@ struct TripHeroMapData: Equatable {
         let index: Int // 1-based pin 编号
         /// 所属天（1-based）；单日模式为 0，不参与按天着色。
         var dayIndex: Int = 0
+        /// 节点为交通节点时的交通方式；决定相邻路段的路线规划模式。
+        var transportMode: TransportMode? = nil
 
         static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.id == rhs.id
@@ -19,6 +21,7 @@ struct TripHeroMapData: Equatable {
                 && lhs.coordinate.longitude == rhs.coordinate.longitude
                 && lhs.index == rhs.index
                 && lhs.dayIndex == rhs.dayIndex
+                && lhs.transportMode == rhs.transportMode
         }
     }
 
@@ -27,10 +30,13 @@ struct TripHeroMapData: Equatable {
     struct DayRouteSegment: Equatable {
         let dayIndex: Int
         let coordinates: [CLLocationCoordinate2D]
+        /// 与 coordinates 一一对齐的节点交通方式（非交通节点为 nil）。
+        var transportModes: [TransportMode?] = []
 
         static func == (lhs: Self, rhs: Self) -> Bool {
             guard lhs.dayIndex == rhs.dayIndex,
-                  lhs.coordinates.count == rhs.coordinates.count
+                  lhs.coordinates.count == rhs.coordinates.count,
+                  lhs.transportModes == rhs.transportModes
             else { return false }
             for (l, r) in zip(lhs.coordinates, rhs.coordinates)
             where l.latitude != r.latitude || l.longitude != r.longitude {

@@ -138,6 +138,7 @@ struct TripUnifiedCreekFeed: View {
     let onToggleFeaturedPhoto: ((JournalPhoto) -> Void)?
     let onDeleteJournal: (JournalEntry) -> Void
     let onNavigateToNode: (ItineraryNodeItem) -> Void
+    let routeProvider: any TripRouteProviding
     let canEdit: Bool
     let currentUserId: String?
     let topSafeInset: CGFloat
@@ -1300,6 +1301,7 @@ struct TripUnifiedCreekFeed: View {
                                 nodes: coordinatedNodes,
                                 focusedNodeId: linkedNodeId,
                                 autoHighlightNodeId: autoHighlightNodeId,
+                                routeProvider: routeProvider,
                                 onSelectNode: { linkToNode(id: $0, scroll: true) },
                                 onNavigateToNode: onNavigateToNode,
                                 isExpanded: $isMapExpanded,

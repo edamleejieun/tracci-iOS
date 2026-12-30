@@ -1,4 +1,5 @@
 import MapKit
+import os
 import SwiftUI
 
 /// Hero 区全幅地图，适配自 TripDayMapView。
@@ -123,6 +124,13 @@ struct TripHeroMapView: UIViewRepresentable {
                 // 段数较少时才逐段请求真实道路路径，控制 MKDirections 成本；
                 // 超出阈值全程直线占位（视觉上仍是清晰的每日轨迹）。
                 let totalSegments = daySegments.reduce(0) { $0 + max(0, $1.coordinates.count - 1) }
+                if totalSegments > TripHeroMapData.fullTripRealRouteMaxSegments {
+                    // 保留 6 段阈值：MKDirections 逐段串行请求且有频率限制，
+                    // 总览段数多时全程请求耗时/限流风险高；单日地图不受此限。
+                    Logger(subsystem: "com.tracci.app", category: "RouteLoader").notice(
+                        "full-trip overview has \(totalSegments) segments, over limit \(TripHeroMapData.fullTripRealRouteMaxSegments); keeping straight-line placeholder"
+                    )
+                }
                 if totalSegments > 0, totalSegments <= TripHeroMapData.fullTripRealRouteMaxSegments {
                     context.coordinator.routeTask = Task { @MainActor in
                         await routeLoader.loadFullTripRoutes(
@@ -159,6 +167,7 @@ struct TripHeroMapView: UIViewRepresentable {
                 context.coordinator.routeTask = Task { @MainActor in
                         guard let loadedRoute = await routeLoader.loadRoute(
                             coordinates: coordinates,
+                            nodeTransportModes: annotations.map(\.transportMode),
                             passedIndex: passedIndex
                         ) else { return }
                         guard !Task.isCancelled else { return }
@@ -231,7 +240,8 @@ struct TripHeroMapView: UIViewRepresentable {
                 item.title,
                 item.timeText ?? "",
                 "\(item.index)",
-                "\(item.dayIndex)"
+                "\(item.dayIndex)",
+                item.transportMode?.rawValue ?? ""
             ].joined(separator: ":")
         }.joined(separator: "|")
 
@@ -243,7 +253,8 @@ struct TripHeroMapView: UIViewRepresentable {
             let coordinates = segment.coordinates.map {
                 "\($0.latitude),\($0.longitude)"
             }.joined(separator: ";")
-            return "\(segment.dayIndex):\(coordinates)"
+            let modes = segment.transportModes.map { $0?.rawValue ?? "" }.joined(separator: ",")
+            return "\(segment.dayIndex):\(coordinates):\(modes)"
         }.joined(separator: "|")
 
         return [
